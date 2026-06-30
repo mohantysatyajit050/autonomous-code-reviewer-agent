@@ -1,0 +1,22 @@
+# Python
+backend/.venv/
+__pycache__/
+*.pyc
+
+# Environment secrets
+backend/.env
+
+# Temporary cloned repos (created at runtime)
+backend/tmp_repos/
+
+# Vector DB data
+backend/chroma_db/*
+!backend/chroma_db/.gitkeep
+
+# Node/Frontend
+frontend/node_modules/
+frontend/dist/
+
+# OS files
+.DS_Store
+Thumbs.db

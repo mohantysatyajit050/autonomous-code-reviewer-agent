@@ -1,0 +1,14 @@
+langgraph
+langchain
+langchain-groq
+langchain-chroma
+langchain-community
+chromadb
+sentence-transformers
+fastapi
+uvicorn
+gitpython
+python-dotenv
+pylint
+flake8
+radon
