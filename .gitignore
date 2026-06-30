@@ -4,7 +4,8 @@ __pycache__/
 *.pyc
 
 # Environment secrets
-backend/.env
+.env
+**/.env
 
 # Temporary cloned repos (created at runtime)
 backend/tmp_repos/
