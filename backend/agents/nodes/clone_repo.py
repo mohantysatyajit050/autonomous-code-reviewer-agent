@@ -1,6 +1,18 @@
 import os
 import shutil
 import git
+import stat
+
+
+
+def _remove_readonly(func, path, exc_info):
+    """
+    Error handler for shutil.rmtree on Windows.
+    Git marks some files (e.g. inside .git/objects) as read-only,
+    which blocks normal deletion. This clears that flag and retries.
+    """
+    os.chmod(path, stat.S_IWRITE)
+    func(path)
 
 
 def clone_repo_node(state: dict) -> dict:
@@ -15,7 +27,7 @@ def clone_repo_node(state: dict) -> dict:
     # Step 2: If a previous clone exists, delete it automatically (no user prompt — backend runs unattended)
     if os.path.exists(local_path):
         print(f"   Found old folder at {local_path}, removing it first...")
-        shutil.rmtree(local_path)
+        shutil.rmtree(local_path, onerror=_remove_readonly)
 
     # Step 3: Try to clone the repo, handle failure politely
     try:
