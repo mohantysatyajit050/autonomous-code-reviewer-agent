@@ -1,31 +1,38 @@
-def calculate_score(static_issues: dict, llm_feedback: dict, cross_file_issues: list) -> tuple[int, str]:
+def calculate_score(static_issues: dict, llm_feedback: dict, cross_file_issues: list, total_files: int) -> tuple[int, str]:
     """
-    Starts at 100 and deducts points based on issues found, weighted by severity.
-    Returns (score, letter_grade).
+    Starts at 100 and deducts points based on the AVERAGE severity-weighted
+    issues per file, not the raw total — so larger codebases with proportionally
+    the same issue rate aren't unfairly punished more than smaller ones.
     """
-    score = 100
+    score = 100.0
+    total_files = max(total_files, 1)  # avoid division by zero
 
-    # Static analysis deductions
-    static_weights = {"error": 5, "warning": 2, "convention": 1, "refactor": 1}
+    static_weights = {"error": 5, "warning": 2, "convention": 0.5, "refactor": 1}
+    static_penalty = 0
     for file_issues in static_issues.values():
         for issue in file_issues:
             severity = issue.get("severity", "warning")
-            score -= static_weights.get(severity, 2)
+            static_penalty += static_weights.get(severity, 1)
 
-    # LLM review deductions
-    llm_weights = {"high": 6, "medium": 3, "low": 1}
+    llm_weights = {"high": 6, "medium": 2, "low": 0.5}
+    llm_penalty = 0
     for feedback in llm_feedback.values():
         for issue in feedback.get("issues", []):
             severity = issue.get("severity", "low")
-            score -= llm_weights.get(severity, 1)
+            llm_penalty += llm_weights.get(severity, 1)
 
-    # Cross-file deductions (circular imports are a real structural problem)
+    # Normalize: penalty per file, not raw total, then scale to a reasonable range
+    avg_static_penalty = (static_penalty / total_files) * 3
+    avg_llm_penalty = (llm_penalty / total_files) * 3
+
+    score -= avg_static_penalty
+    score -= avg_llm_penalty
+
     for issue in cross_file_issues:
         if issue.get("type") == "circular_import":
             score -= 8
-        # architecture_note is informational, not penalized directly
 
-    score = max(0, min(100, score))
+    score = max(0, min(100, round(score)))
 
     if score >= 90:
         grade = "A"
@@ -39,7 +46,6 @@ def calculate_score(static_issues: dict, llm_feedback: dict, cross_file_issues: 
         grade = "F"
 
     return score, grade
-
 
 def build_markdown_report(state: dict, score: int, grade: str) -> str:
     lines = []
@@ -97,6 +103,7 @@ def generate_report_node(state: dict) -> dict:
         state.get("static_issues", {}),
         state.get("llm_feedback", {}),
         state.get("cross_file_issues", []),
+        len(state.get("files", [])),
     )
 
     report = build_markdown_report(state, score, grade)
